@@ -87,3 +87,21 @@ pub fn migrate_color<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Resul
 		ColorFormat::ColorTable(color_table) => color_table,
 	})
 }
+
+// TODO: Eventually remove this migration document upgrade code
+pub fn migrate_vec_string_to_table<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<crate::table::Table<String>, D::Error> {
+	use crate::table::{Table, TableRow};
+	use serde::Deserialize;
+
+	#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+	#[cfg_attr(feature = "serde", serde(untagged))]
+	enum StringTableFormat {
+		VecString(Vec<String>),
+		StringTable(Table<String>),
+	}
+
+	Ok(match StringTableFormat::deserialize(deserializer)? {
+		StringTableFormat::VecString(strings) => strings.into_iter().map(TableRow::new_from_element).collect(),
+		StringTableFormat::StringTable(table) => table,
+	})
+}
